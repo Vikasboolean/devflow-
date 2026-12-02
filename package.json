@@ -1,7 +1,7 @@
 {
   "name": "devflow",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "productName": "DevFlow",
   "description": "Developer-Focused Desktop Browser",
   "type": "module",
@@ -12,6 +12,7 @@
     "start": "concurrently \"npm run dev\" \"wait-on http://localhost:5173 && electron .\"",
     "lint": "oxlint",
     "test:security": "node tests/ipc-payload.test.cjs && node tests/url-policy.test.cjs && node tests/download-policy.test.cjs && node tests/database-recovery.test.cjs",
+    "test:update": "node tests/update-manager.test.cjs",
     "test:startup-recovery": "node tests/startup-recovery-smoke.cjs",
     "test:phase1": "node tests/phase1-runtime.cjs",
     "test:packaged": "node tests/packaged-smoke.cjs",
@@ -19,7 +20,9 @@
     "generate:icon:win": "electron scripts/icon-generator",
     "dist:win": "npm run build && electron-builder --win nsis --x64"
   },
-  "dependencies": {},
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
   "main": "electron/main.cjs",
   "devDependencies": {
     "@types/react": "^19.3.0",
@@ -49,6 +52,14 @@
       "!**/*.map"
     ],
     "asar": true,
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Vikasboolean",
+        "repo": "devflow-",
+        "releaseType": "release"
+      }
+    ],
     "win": {
       "target": [
         {

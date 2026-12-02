@@ -89,6 +89,11 @@ function App() {
   const [clock, setClock] = useState(new Date());
   const [popupNotice, setPopupNotice] = useState(null);
   const [toasts, setToasts] = useState([]);
+  const [updateState, setUpdateState] = useState(null);
+  const [updateDismissed, setUpdateDismissed] = useState(false);
+  const [appVersion, setAppVersion] = useState("");
+  const [updatesEnabled, setUpdatesEnabled] = useState(false);
+  const updateStateRef = useRef(null);
   const inspectorViewportRef = useRef(null);
 
   function resetAutocomplete() {
@@ -203,6 +208,22 @@ function App() {
     window.addEventListener("devflow:toast", listener);
     return () => window.removeEventListener("devflow:toast", listener);
   }, []);
+
+  useEffect(() => {
+    window.browserAPI.getAppVersion().then(result => { setAppVersion(result?.version || ""); setUpdatesEnabled(Boolean(result?.enabled)); }).catch(() => {});
+    return window.browserAPI.onUpdateState(state => {
+      const previous = updateStateRef.current;
+      if (previous?.status !== state?.status || previous?.version !== state?.version) setUpdateDismissed(false);
+      updateStateRef.current = state;
+      setUpdateState(state);
+    });
+  }, []);
+
+  async function manuallyCheckForUpdates() {
+    setUpdateDismissed(false);
+    setUpdateState({ status: "checking" });
+    await window.browserAPI.checkForUpdates();
+  }
 
   useEffect(() => {
     if (!isAddressFocused || !isAddressSuggestionsOpen || activeTab?.isPrivate || !url.trim() || /^https?:\/\//i.test(url)) return;
@@ -653,6 +674,20 @@ function App() {
     }}>
       {popupNotice && <div className="popup-notice"><span>{popupNotice.kind === "download" ? `A download from ${popupNotice.origin || "this site"} was blocked.` : `Blocked a popup from ${popupNotice.origin || "this site"}.`}</span>{popupNotice.url && <button onClick={() => { window.browserAPI.openBlockedPopup({ tabId: popupNotice.tabId, url: popupNotice.url }); setPopupNotice(null); }}>Open in new tab</button>}<button onClick={() => { setPopupNotice(null); if (!popupNotice.url) setPanel("permissions"); }}>Manage</button><button onClick={() => setPopupNotice(null)}>Dismiss</button></div>}
       <div className="toast-stack" aria-live="polite">{toasts.map(toast => <div className={`app-toast ${toast.type}`} key={toast.id}><span>{toast.message}</span><button aria-label="Dismiss notification" onClick={() => setToasts(current => current.filter(item => item.id !== toast.id))}><Icon name="close" /></button></div>)}</div>
+      {updatesEnabled && updateDismissed && <button className="update-reopen" onClick={manuallyCheckForUpdates}>Check for updates</button>}
+      {updatesEnabled && (!updateDismissed || updateState?.status === "checking") && <aside className="update-card" role="status" aria-live="polite">
+        <button className="update-card-close" aria-label="Dismiss update notification" onClick={() => setUpdateDismissed(true)}><Icon name="close" /></button>
+        <strong>{updateState?.status === "available" ? `DevFlow ${updateState.version || ""} is available` : updateState?.status === "downloading" ? "Downloading DevFlow update" : updateState?.status === "downloaded" ? `DevFlow ${updateState.version || ""} is ready` : updateState?.status === "error" ? "Update failed" : updateState?.status === "up-to-date" ? "DevFlow is up to date" : updateState?.status === "checking" ? "Checking for updates…" : "DevFlow updates"}</strong>
+        {updateState?.status === "downloading" && <div className="update-progress"><progress max="100" value={Math.max(0, Math.min(100, updateState.percent || 0))} /><span>{Math.round(updateState.percent || 0)}%</span></div>}
+        {updateState?.status === "error" && <p>{updateState.message || "Check your connection and try again."}</p>}
+        <div className="update-card-actions">
+          {updateState?.status === "available" && <button className="update-primary" onClick={() => window.browserAPI.downloadUpdate()}>Download Update</button>}
+          {updateState?.status === "error" && updateState.phase === "download" && <button className="update-primary" onClick={() => window.browserAPI.downloadUpdate()}>Retry Download</button>}
+          {updateState?.status === "downloaded" && <button className="update-primary" onClick={() => window.browserAPI.restartAndInstallUpdate()}>Restart &amp; Update</button>}
+          {(updateState?.status === "available" || updateState?.status === "up-to-date") && <button onClick={() => setUpdateDismissed(true)}>Later</button>}
+          {!['checking', 'downloading'].includes(updateState?.status) && <button onClick={manuallyCheckForUpdates}>Check for updates{appVersion ? ` · ${appVersion}` : ""}</button>}
+        </div>
+      </aside>}
       {shortcutDraft && panel === "" && activeTab?.url === "devflow://newtab" && <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setShortcutDraft(null); }}><form className="shortcut-dialog" role="dialog" aria-modal="true" aria-labelledby="shortcut-dialog-title" onKeyDown={event => { if (event.key === "Escape") setShortcutDraft(null); }} onSubmit={saveShortcut}>
         <button type="button" className="modal-close" aria-label="Close dialog" onClick={() => setShortcutDraft(null)}><Icon name="close" /></button>
         <h2 id="shortcut-dialog-title">{shortcutDraft.id ? "Edit shortcut" : "Add shortcut"}</h2>

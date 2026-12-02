@@ -143,6 +143,16 @@
 .app-toast.error { border-left-color:var(--danger); }
 .app-toast.warning { border-left-color:var(--warning); }
 .app-toast button { padding:2px 6px; border:0; background:transparent; color:var(--muted); }
+.update-card { position:fixed; z-index:6800; top:70px; right:18px; width:min(370px,calc(100vw - 36px)); display:grid; gap:12px; padding:18px; border:1px solid var(--border); border-radius:14px; background:var(--surface); color:var(--text); box-shadow:0 14px 38px #0004; animation:toast-in .18s ease-out; }
+.update-card>strong { padding-right:24px; font-size:14px; }
+.update-card>p { margin:0; color:var(--muted); font-size:12px; }
+.update-card-close { position:absolute; top:10px; right:10px; display:grid; place-items:center; padding:4px; border:0; background:transparent; color:var(--muted); }
+.update-reopen { position:fixed; z-index:6800; top:70px; right:18px; padding:9px 13px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--text); box-shadow:0 8px 24px #0003; font-size:12px; }
+.update-card-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:7px; }
+.update-card-actions button { padding:7px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface-raised); color:var(--text); font-size:11px; }
+.update-card-actions .update-primary { border-color:var(--accent); background:var(--accent); color:#fff; }
+.update-progress { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:12px; }
+.update-progress progress { width:100%; height:7px; accent-color:var(--accent); }
 @keyframes toast-in { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
 
 /* Light surfaces for nested cards that use component-specific class names. */

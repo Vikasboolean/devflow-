@@ -11,6 +11,13 @@ node_modules
 dist
 dist-ssr
 /release
+!/release/
+/release/*
+!/release/AUTO-UPDATE-GUIDE.md
+!/release/AUTO-UPDATE-TEST-REPORT.md
+!/release/RELEASE_NOTES.md
+!/release/README.txt
+!/release/VERSION.txt
 *.local
 
 # Editor directories and files
