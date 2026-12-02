@@ -4,6 +4,16 @@ const initialTheme = process.argv.find(argument => argument.startsWith("--devflo
 
 contextBridge.exposeInMainWorld("browserAPI", {
   initialTheme,
+  getAppVersion: () => ipcRenderer.invoke("updates:get-version"),
+  checkForUpdates: () => ipcRenderer.invoke("updates:check"),
+  downloadUpdate: () => ipcRenderer.invoke("updates:download"),
+  restartAndInstallUpdate: () => ipcRenderer.invoke("updates:install"),
+  onUpdateState: (callback) => {
+    if (typeof callback !== "function") return () => {};
+    const listener = (_, state) => callback(state);
+    ipcRenderer.on("updates:state", listener);
+    return () => ipcRenderer.removeListener("updates:state", listener);
+  },
   navigate: (url) => ipcRenderer.invoke("browser:navigate", url),
   back: () => ipcRenderer.invoke("browser:back"),
   forward: () => ipcRenderer.invoke("browser:forward"),

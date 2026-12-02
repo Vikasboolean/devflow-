@@ -17,6 +17,7 @@ const { randomUUID } = require("crypto");
 const { fileURLToPath } = require("url");
 const { isSafeUrl, shouldBlockWebsiteNavigation } = require("./url-policy.cjs");
 const { safeDownloadFilename } = require("./download-policy.cjs");
+const { createUpdateManager } = require("./update-manager.cjs");
 
 // Keep the existing browser-pro userData directory stable across the product rename.
 const appDataDirectory = process.platform === "win32" && process.env.APPDATA
@@ -24,12 +25,14 @@ const appDataDirectory = process.platform === "win32" && process.env.APPDATA
     : app.getPath("appData");
 app.setPath("userData", path.join(appDataDirectory, "browser-pro"));
 app.setName("DevFlow");
+const { autoUpdater } = require("electron-updater");
 if (process.platform === "win32") app.setAppUserModelId("com.devflow.browser");
 
 const database = require("./database.cjs");
 const { isValidIpcArguments } = require("./ipc-payload.cjs");
 
 let mainWindow;
+let updateManager = null;
 let toolsWindow = null;
 let toolsWindowReady = false;
 let toolsWindowRequested = false;
@@ -105,6 +108,20 @@ function secureOn(channel, handler) {
         handler(event, ...args);
     });
 }
+
+updateManager = createUpdateManager({
+    app,
+    autoUpdater,
+    send: state => {
+        if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+            mainWindow.webContents.send("updates:state", state);
+        }
+    }
+});
+secureHandle("updates:get-version", () => ({ version: app.getVersion(), enabled: app.isPackaged }));
+secureHandle("updates:check", () => updateManager.check());
+secureHandle("updates:download", () => updateManager.download());
+secureHandle("updates:install", () => updateManager.install());
 
 function browserShortcutForInput(input) {
     if (!input || input.type !== "keyDown") return null;
@@ -3940,7 +3957,10 @@ app.whenReady().then(() => {
     setupNetworkMonitoring();
     setupDownloadManager();
     createWindow();
+    updateManager.initialize();
 });
+
+app.on("before-quit", () => updateManager?.dispose());
 
 app.on("window-all-closed", () => {
     if (process.platform !== "darwin") app.quit();

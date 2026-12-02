@@ -1,0 +1,9 @@
+Product: DevFlow
+Version: 1.0.1
+Platform: Windows x64
+Architecture: x64
+Installer: DevFlow-Setup-1.0.1-x64.exe
+Update support: First updater-enabled release
+Upgrade from 1.0.0: Manual installer run required once
+User data: %APPDATA%\browser-pro (preserved by in-place update)
+Signing: unsigned (no publisher certificate configured)
